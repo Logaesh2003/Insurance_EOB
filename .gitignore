@@ -15,6 +15,8 @@ downloads/
 eggs/
 .eggs/
 lib/
+!frontend/src/lib/
+!frontend/src/lib/**
 lib64/
 parts/
 sdist/
@@ -151,6 +153,11 @@ activemq-data/
 
 # Environments
 .env
+.env.*
+!.env.example
+env.prod
+.env.prod
+.env.*.local
 .envrc
 .venv
 env/
@@ -221,3 +228,15 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Frontend (Node / Vite)
+node_modules/
+dist/
+.vite/
+*.local
+
+.agents/
+infra/
+scripts/
+docs/
+skills-lock.json
