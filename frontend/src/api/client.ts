@@ -56,6 +56,26 @@ async function parseErrorResponse(res: Response): Promise<ApiErrorPayload> {
   }
 }
 
+// Some mobile browsers support AbortController but lack the static signal helpers.
+function requestSignal(ms: number, parent?: AbortSignal | null): AbortSignal {
+  if (parent?.aborted) return parent;
+  if (typeof AbortSignal.timeout === "function") {
+    if (!parent) return AbortSignal.timeout(ms);
+    if (typeof AbortSignal.any === "function") {
+      return AbortSignal.any([parent, AbortSignal.timeout(ms)]);
+    }
+  }
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  const timer = setTimeout(abort, ms);
+  parent?.addEventListener("abort", abort, { once: true });
+  controller.signal.addEventListener("abort", () => {
+    clearTimeout(timer);
+    parent?.removeEventListener("abort", abort);
+  }, { once: true });
+  return controller.signal;
+}
+
 export async function refreshSessionToken(): Promise<AuthResponse | null> {
   if (refreshPromise) {
     return refreshPromise;
@@ -66,7 +86,7 @@ export async function refreshSessionToken(): Promise<AuthResponse | null> {
       const res = await fetch(`${API_BASE}/auth/refresh`, {
         method: "POST",
         credentials: "include",
-        signal: AbortSignal.timeout(20_000),
+        signal: requestSignal(20_000),
       });
       if (!res.ok) {
         if (version === tokenVersion) setAccessToken(null);
@@ -100,9 +120,7 @@ export async function apiFetch<T>(
 
   const res = await fetch(`${API_BASE}${path}`, {
     ...options,
-    signal: options.signal
-      ? AbortSignal.any([options.signal, AbortSignal.timeout(60_000)])
-      : AbortSignal.timeout(60_000),
+    signal: requestSignal(60_000, options.signal),
     headers,
     credentials: "include",
   });

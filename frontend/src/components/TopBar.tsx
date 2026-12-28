@@ -65,7 +65,7 @@ export function TopBar({
   }, [menuOpen]);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-xs">
+    <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
       <div className="mx-auto flex min-h-14 max-w-[1480px] flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-6 lg:h-14 lg:flex-nowrap lg:py-0">
         <div className="flex min-w-0 items-center gap-3 sm:gap-4">
           <button
@@ -103,7 +103,7 @@ export function TopBar({
               <div
                 id="eob-document-menu"
                 aria-label="Uploaded EOB documents"
-                className="absolute left-0 mt-1.5 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg"
+                className="absolute left-0 mt-1.5 w-80 max-w-[calc(100vw-6rem)] rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg"
               >
                 <div className="px-2.5 py-1.5 text-xs font-medium text-slate-500">
                   Your EOB Statements ({documents.length})
@@ -114,7 +114,7 @@ export function TopBar({
                     No EOB PDFs uploaded yet.
                   </div>
                 ) : (
-                  <div className="max-h-64 space-y-1 overflow-y-auto">
+                  <div className="max-h-[min(16rem,40vh)] space-y-1 overflow-y-auto">
                     {documents.map((doc) => {
                       const badge = getStatusBadge(doc.status);
                       const isActive = doc.id === activeDocumentId;
@@ -205,7 +205,7 @@ export function TopBar({
             </span>
             <div
               role="tooltip"
-              className="pointer-events-none absolute right-0 top-full mt-2 hidden w-56 rounded-lg border border-slate-200 bg-slate-900 px-3 py-2 text-xs text-slate-100 shadow-md group-hover:block group-focus:block"
+              className="pointer-events-none absolute left-0 sm:left-auto sm:right-0 top-full mt-2 hidden w-56 rounded-lg border border-slate-200 bg-slate-900 px-3 py-2 text-xs text-slate-100 shadow-md group-hover:block group-focus:block"
             >
               <div className="font-medium text-white">Remaining balance: {aiRemaining}</div>
               <div className="mt-0.5 text-slate-300">

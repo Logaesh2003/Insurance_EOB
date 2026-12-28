@@ -4,7 +4,7 @@ ClarityEOB turns complex healthcare Explanation of Benefits (EOB) PDFs into veri
 
 ## Architecture Overview
 
-- **Frontend (`/frontend`)**: React 19 + TypeScript + Vite + Tailwind CSS v4, TanStack Query, Recharts, Lucide icons, and streaming SSE support. Deployed on **Azure Static Web Apps (Free)**.
+- **Frontend (`/frontend`)**: React 19 + TypeScript + Vite + Tailwind CSS 3.4, TanStack Query, Recharts, Lucide icons, and streaming SSE support. Deployed with **nginx on Azure Container Apps**. Tailwind 3.4 provides broader mobile browser CSS compatibility.
 - **Backend API (`/backend/app`)**: Async FastAPI (`ORJSONResponse`), Pydantic v2, Argon2id (`argon2-cffi`), short-lived JWT access tokens (15m) + rotating `HttpOnly` refresh cookies with token-family reuse detection.
 - **Database & Hybrid RAG Store**: Single **Azure Database for PostgreSQL Flexible Server (Burstable B1ms)** with `pgvector` (`HNSW` cosine index) + native `tsvector` (`GIN` index) combined via Reciprocal Rank Fusion (RRF), SQLAlchemy 2.0 (`asyncpg`, strict `pool_size=5`, `max_overflow=5`), and Alembic migrations.
 - **Direct-to-Blob & Event-Driven Worker (`/backend/app/workers/eob_worker.py`)**:
@@ -67,10 +67,28 @@ npm test
    ```
 2. Deploy the Bicep stack (`infra/main.bicep`):
    ```powershell
-   ./infra/deploy.ps1 -ResourceGroup rg-clarityeob-dev -Location eastus2 -PostgresAdminPassword "<strong-password>"
+   ./infra/deploy.ps1 -ResourceGroup rg-clarityeob-dev -Location eastus2 -PostgresAdminPassword "<strong-password>" -FrontendImage "<registry>/clarityeob-frontend:<tag>"
    ```
    Or via Bash:
    ```bash
-   POSTGRES_ADMIN_PASSWORD="<strong-password>" ./infra/deploy.sh
+   POSTGRES_ADMIN_PASSWORD="<strong-password>" FRONTEND_IMAGE="<registry>/clarityeob-frontend:<tag>" ./infra/deploy.sh
    ```
-3. Build and push API & Worker containers to the provisioned Azure Container Registry (`acrLoginServer` output), update `apiImage` / `workerImage` parameters, and deploy `/frontend/dist` to the provisioned Azure Static Web App.
+3. Build and push API, Worker, and frontend containers to Azure Container Registry and supply the corresponding image parameters. The frontend serves compiled assets through nginx and proxies `/api/` to the API Container App.
+
+### Current frontend deployment
+
+- URL: https://clarityeob-dev-web.wittytree-1b1f0b9f.centralus.azurecontainerapps.io
+- Subscription: `c5ebb456-becb-46e1-9073-0451ea87a77c`; resource group: `rg-clarityeob-dev`.
+- App: `clarityeob-dev-web`, using the existing `clarityeob-dev-cae` environment and registry. Registry pulls use the `clarityeob-dev-web-pull` managed identity with `AcrPull` scope.
+- Build-time `VITE_API_BASE_URL=/api/v1`; runtime `API_PROXY_URL` is the API's HTTPS origin. Keep this same-origin setup so mobile browsers can use refresh cookies without third-party cookie access.
+- Hashed assets are cached immutably; HTML is not cached; missing assets return 404. `/healthz` checks nginx and `/api/v1/health/ready` checks the upstream API and database.
+- API CORS and Blob Storage CORS must include the frontend origin for direct PDF uploads. Set these when provisioning a different hostname.
+- The frontend uses 0.25 vCPU / 0.5 GiB with 0–2 replicas. Scaling to zero reduces idle usage but can cause a cold start. ACA charges follow usage and the subscription's allowances.
+
+To build, push, deploy, and smoke-check a new frontend revision:
+
+```powershell
+./deploy-frontend.ps1
+```
+
+The script requires Azure CLI and Docker. It updates only the existing frontend app and keeps its identity, proxy, and scaling settings. Use the ACA URL above. Removal of the previous Static Web App (`clarityeob-dev-web-2tl5g2`) is pending fresh Azure CLI MFA; both origins remain allowed until that cleanup completes.

@@ -167,7 +167,7 @@ export const EOBCharts = memo(function EOBCharts({ metrics }: EOBChartsProps) {
             </span>
           </div>
         ) : (
-          <div className="mt-2 flex items-center gap-4">
+          <div className="mt-2 flex flex-col items-center gap-4 sm:flex-row">
             <div className="h-28 w-28 shrink-0">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
@@ -188,7 +188,7 @@ export const EOBCharts = memo(function EOBCharts({ metrics }: EOBChartsProps) {
                 </PieChart>
               </ResponsiveContainer>
             </div>
-            <dl className="flex-1 space-y-2 text-xs">
+            <dl className="w-full space-y-2 text-xs sm:flex-1">
               {oopParts.map((part) => (
                 <div key={part.name} className="flex items-center justify-between gap-2">
                   <dt className="flex items-center gap-1.5 text-slate-600">

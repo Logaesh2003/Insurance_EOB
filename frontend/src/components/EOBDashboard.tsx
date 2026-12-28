@@ -74,9 +74,15 @@ export function EOBDashboard({
         event.preventDefault(); first?.focus();
       }
     };
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const closeOnDesktop = () => {
+      if (desktop.matches) setMobileChatOpen(false);
+    };
+    desktop.addListener(closeOnDesktop);
     window.addEventListener("keydown", onKeyDown);
     return () => {
       window.document.body.style.overflow = previousOverflow;
+      desktop.removeListener(closeOnDesktop);
       window.removeEventListener("keydown", onKeyDown);
       chatTriggerRef.current?.focus();
     };
@@ -111,9 +117,9 @@ export function EOBDashboard({
   };
 
   return (
-    <div className="mx-auto flex min-h-0 max-w-[1480px] flex-col lg:h-[calc(100dvh-3.5rem)] lg:flex-row">
+    <div className="mx-auto max-w-[1480px] lg:flex lg:h-[calc(100vh-3.5rem)] lg:supports-[height:100dvh]:h-[calc(100dvh-3.5rem)]">
       {/* Left Main Canvas (~65% scrollable) */}
-      <main className="min-h-0 min-w-0 flex-1 space-y-6 overflow-y-auto overscroll-contain px-4 py-6 sm:px-6 lg:w-[65%] lg:pr-7">
+      <main className="min-w-0 space-y-6 px-4 pt-6 pb-24 [overflow-wrap:anywhere] sm:px-6 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:pb-6 lg:pr-7">
         {deleteError ? <p role="alert" className="text-sm text-rose-700">{deleteError}</p> : null}
         {/* Header Strip */}
         <section className="rounded-xl border border-slate-200 bg-white p-5">
@@ -147,7 +153,7 @@ export function EOBDashboard({
 
             <div className="flex items-center gap-2">
               {confirmingDelete ? (
-                <div className="flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs">
+                <div className="flex flex-wrap items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs">
                   <span className="text-rose-800">Delete EOB? (Quota stays used)</span>
                   <button
                     type="button"
